@@ -1,0 +1,7 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.langflow/
+*.db
+.DS_Store

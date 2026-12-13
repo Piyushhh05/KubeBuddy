@@ -1,0 +1,45 @@
+KUBERNETES BASICS: FIRST-LINE TROUBLESHOOTING GUIDE
+Document ID: K8S-TS-001
+
+General approach
+1. Identify what is failing: kubectl get pods -n <namespace>
+2. Read the events: kubectl describe pod <pod> -n <namespace>
+3. Read the logs: kubectl logs <pod> -n <namespace> (add --previous after a crash)
+4. Check cluster-wide events: kubectl get events -n <namespace> --sort-by=.lastTimestamp
+Start with read-only commands. Do not delete or restart production workloads before you know the cause.
+
+Pod stuck in Pending
+Meaning: the scheduler has not placed the Pod on a node.
+Common causes: not enough CPU or memory on any node (events show "Insufficient cpu" or "Insufficient memory"); node selectors, taints or affinity rules that no node satisfies; a PersistentVolumeClaim that is not bound.
+Check: kubectl describe pod <pod> and read the Events section. Also kubectl get nodes and kubectl describe node <node>.
+
+ImagePullBackOff / ErrImagePull
+Meaning: the node cannot download the container image.
+Common causes: wrong image name or tag; private registry without an imagePullSecret; no network access to the registry; registry rate limits.
+Check: kubectl describe pod <pod> shows the exact pull error. Verify the image name and tag, and that the imagePullSecret exists in the same Namespace.
+
+CrashLoopBackOff
+Meaning: the container starts, exits, and Kubernetes keeps restarting it with growing delays.
+Common causes: application error at startup; missing environment variable, ConfigMap or Secret; wrong command or arguments; failing liveness probe; out-of-memory kill.
+Check: kubectl logs <pod> --previous, then kubectl describe pod <pod> and look at Last State, Reason and Exit Code.
+Exit code 137 usually means the container was killed (often OOMKilled): raise the memory limit or fix the memory use.
+
+OOMKilled
+Meaning: the container used more memory than its limit.
+Fix: raise the memory limit after confirming real usage with kubectl top pod, or fix the leak.
+
+Pod is Running but not Ready
+Meaning: the readiness probe is failing, so no traffic is sent to it.
+Check: probe path, port and timing in the Pod spec; kubectl describe pod for probe failure events; the application logs.
+
+Service not reachable
+Check: kubectl get endpoints <service>. Empty endpoints mean the selector does not match ready Pods. Compare selector and labels, targetPort and readiness.
+
+Deployment rollout stuck
+Check: kubectl rollout status deployment/<name> and kubectl describe deployment <name>. A new ReplicaSet whose Pods are not becoming Ready (bad image, failing probe) blocks the rollout. Roll back with kubectl rollout undo deployment/<name>.
+
+Escalate to a platform engineer when
+- Several nodes are NotReady.
+- The cluster API server is unreachable.
+- Pods are evicted across many Namespaces.
+- You need to change cluster-level components (CNI, CoreDNS, storage classes).

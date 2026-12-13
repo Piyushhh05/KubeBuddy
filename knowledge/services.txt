@@ -1,0 +1,46 @@
+KUBERNETES BASICS: SERVICES
+Document ID: K8S-SVC-001
+
+What is a Service?
+A Service gives a group of Pods a single, stable network identity: a fixed virtual IP (ClusterIP) and a DNS name. Pod IP addresses change whenever Pods are recreated, so clients should talk to a Service instead of a Pod IP. A Service selects Pods using label selectors and load-balances traffic across the healthy ones.
+
+When should I use a Service?
+- Whenever other workloads or users must reach your Pods reliably.
+- When you run more than one replica and want traffic spread across them.
+- When you want service discovery by name (for example http://web.shop.svc.cluster.local).
+- When you need to expose an application outside the cluster.
+
+Service types
+- ClusterIP (default): reachable only inside the cluster. Use for internal communication between services.
+- NodePort: opens the same port (30000-32767 by default) on every node. Simple but rarely used directly in production.
+- LoadBalancer: asks the cloud provider for an external load balancer. Use for exposing a service publicly on a managed cluster.
+- ExternalName: maps the Service to an external DNS name.
+- Headless (clusterIP: None): no virtual IP; DNS returns the Pod IPs directly. Used with StatefulSets.
+
+Minimal Service manifest
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 80
+  type: ClusterIP
+The selector must match the Pod labels. port is what clients call; targetPort is the container port.
+
+How traffic is routed
+Kubernetes tracks the ready Pods behind a Service as endpoints (EndpointSlices). Pods that fail their readiness probe are removed automatically. kube-proxy on each node programs the rules that forward traffic to those endpoints.
+
+Service vs Ingress
+A Service works at layer 4 (TCP/UDP). An Ingress (or the newer Gateway API) adds layer 7 routing such as host names, paths and TLS in front of Services. An Ingress still needs a Service behind it.
+
+Troubleshooting a Service with no traffic
+1. kubectl get endpoints <service>  - if empty, the selector does not match any ready Pod.
+2. Compare the Service selector with the Pod labels (kubectl get pods --show-labels).
+3. Check that targetPort equals the port the container listens on.
+4. Check that the Pods pass their readiness probe.
+
+Learn next: Namespaces and Ingress.

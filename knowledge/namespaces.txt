@@ -1,0 +1,47 @@
+KUBERNETES BASICS: NAMESPACES
+Document ID: K8S-NS-001
+
+What is a Namespace?
+A Namespace is a logical partition inside a single Kubernetes cluster. Names of resources such as Pods, Deployments and Services must be unique within a Namespace, but the same name can be reused in different Namespaces.
+
+Why do we use Namespaces?
+- Separation: split environments or teams (dev, staging, prod, team-a, team-b) on one shared cluster.
+- Access control: RBAC Roles and RoleBindings can grant a team permissions only in its own Namespace.
+- Resource governance: ResourceQuota caps total CPU, memory and object counts per Namespace, and LimitRange sets default and maximum per-container values.
+- Organisation: easier to list, clean up and monitor related objects together.
+- Network policy scope: NetworkPolicies are applied per Namespace to restrict which Pods can talk to each other.
+A Namespace is a soft boundary. It is not a security or hardware isolation boundary by itself; combine it with RBAC, NetworkPolicies and quotas, or use separate clusters for strong isolation.
+
+Default Namespaces
+- default: used when no Namespace is given.
+- kube-system: Kubernetes system components such as CoreDNS and kube-proxy.
+- kube-public: readable by all clients, rarely used.
+- kube-node-lease: node heartbeat objects.
+
+Common commands
+- kubectl get namespaces
+- kubectl create namespace team-a
+- kubectl get pods -n team-a
+- kubectl get pods --all-namespaces   (or -A)
+- kubectl config set-context --current --namespace=team-a
+- kubectl delete namespace team-a   (WARNING: deletes everything inside it)
+
+Cross-namespace access
+A Service is reachable from another Namespace using its fully qualified name: <service>.<namespace>.svc.cluster.local. Short names only resolve inside the same Namespace.
+
+What is not namespaced
+Nodes, PersistentVolumes, StorageClasses, ClusterRoles and Namespaces themselves are cluster-wide.
+
+Example quota
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: team-a-quota
+  namespace: team-a
+spec:
+  hard:
+    requests.cpu: "4"
+    requests.memory: 8Gi
+    pods: "20"
+
+Learn next: RBAC and NetworkPolicies.

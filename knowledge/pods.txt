@@ -1,0 +1,49 @@
+KUBERNETES BASICS: PODS
+Document ID: K8S-POD-001
+
+What is a Pod?
+A Pod is the smallest deployable unit in Kubernetes. It wraps one or more containers that are always scheduled together on the same node. Containers in a Pod share the same network namespace (one IP address, one set of ports) and can share storage volumes. Kubernetes does not run bare containers; it always runs them inside Pods.
+
+Typical Pod layout
+Most Pods run a single application container. Multi-container Pods are used for tightly coupled helpers, called sidecars (for example a log shipper or a service-mesh proxy), that must live and die with the main container.
+
+Pod lifecycle phases
+- Pending: the Pod is accepted but one or more containers are not running yet (waiting to be scheduled or pulling images).
+- Running: the Pod is bound to a node and at least one container is running.
+- Succeeded: all containers finished successfully and will not restart (common for Jobs).
+- Failed: all containers have terminated and at least one ended in error.
+- Unknown: the node cannot be reached, so the state cannot be determined.
+
+Pods are ephemeral
+A Pod is not self-healing. If a Pod is deleted, or the node it runs on fails, it is not recreated by itself. Every Pod gets a new IP address when it is recreated. For this reason Pods are normally created through a controller such as a Deployment, not directly.
+
+Minimal Pod manifest
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  containers:
+    - name: nginx
+      image: nginx:1.27
+      ports:
+        - containerPort: 80
+
+Useful commands
+- kubectl get pods
+- kubectl describe pod <name>   (shows events, scheduling and image-pull problems)
+- kubectl logs <name>           (add -c <container> for multi-container Pods, --previous for a crashed container)
+- kubectl exec -it <name> -- sh
+- kubectl delete pod <name>
+
+Resource requests and limits
+Each container can declare resource requests (what the scheduler reserves) and limits (the maximum it may use). A container that exceeds its memory limit is terminated with reason OOMKilled.
+
+Probes
+- Liveness probe: if it fails, the container is restarted.
+- Readiness probe: if it fails, the Pod is removed from Service endpoints but is not restarted.
+- Startup probe: delays the other probes for slow-starting applications.
+
+Learn next: Deployments, then Services.

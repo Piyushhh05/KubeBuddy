@@ -1,0 +1,49 @@
+KUBERNETES BASICS: DEPLOYMENTS
+Document ID: K8S-DEP-001
+
+What is a Deployment?
+A Deployment is a controller that manages a set of identical Pods for a stateless application. You describe the desired state (image, number of replicas, labels) and the Deployment keeps the cluster matching that state. Internally a Deployment manages ReplicaSets, and each ReplicaSet manages the Pods.
+
+Pod vs Deployment
+- A Pod runs containers once. If it dies or its node fails, nothing recreates it.
+- A Deployment keeps the requested number of Pods running. If a Pod is deleted or crashes, a replacement is created automatically.
+- A Deployment adds rolling updates and rollbacks. A bare Pod has neither.
+- A Deployment scales with one command or one field change. A bare Pod cannot be scaled.
+In short: a Pod is the unit that runs your container, and a Deployment is how you run and operate Pods in production.
+
+Minimal Deployment manifest
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27
+The selector must match the labels in the Pod template, otherwise the Deployment is rejected.
+
+Rolling updates
+When the Pod template changes (for example a new image tag), the Deployment creates a new ReplicaSet and gradually moves Pods across. The settings maxUnavailable and maxSurge control how many Pods may be down or extra during the rollout, so the application stays available.
+
+Rollbacks and history
+- kubectl rollout status deployment/web
+- kubectl rollout history deployment/web
+- kubectl rollout undo deployment/web
+
+Scaling
+- kubectl scale deployment/web --replicas=5
+A HorizontalPodAutoscaler can change the replica count automatically based on CPU, memory or custom metrics.
+
+When not to use a Deployment
+Use a StatefulSet for workloads that need stable identity and storage (databases), a DaemonSet to run one Pod per node (log agents), and a Job or CronJob for run-to-completion tasks.
+
+Learn next: Services, so other workloads can reach the Pods a Deployment manages.
