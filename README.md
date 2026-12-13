@@ -98,7 +98,6 @@ The question set lives in [`tests/questions.json`](tests/questions.json). The th
 
 - [ ] Q1 screenshot: `docs/screenshots/q1.png`
 - [ ] Q2 screenshot: `docs/screenshots/q2.png`
-- [ ] Q3 screenshot: `docs/screenshots/q3.png`
 
 ## 6. What I learned
 
