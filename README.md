@@ -1,4 +1,4 @@
-# Kubernetes Support Assistant (Langflow RAG)
+# Kubernetes Support Assistant (Langflow RAG) - KubeBuddy
 
 A grounded AI support assistant, built in Langflow, that answers Kubernetes questions **only from an approved internal knowledge base**, cites the document it used, and says so when it does not know.
 
